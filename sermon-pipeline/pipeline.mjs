@@ -1155,6 +1155,17 @@ async function main() {
   const STEPS = ['start', 'download', 'transcript', 'taxonomy', 'sermonBlock', 'slug', 'devotions', 'readingPlans', 'r2'];
   const canSkip = name => resumeFrom != null && STEPS.indexOf(resumeFrom) >= STEPS.indexOf(name);
 
+  // 1a. Devotions are optional (e.g. a second sermon in the same week).
+  //     The answer is saved in the session so a resumed run does not ask again.
+  if (session.makeDevotions === undefined) {
+    const msg = 'Make devotions for this sermon?\nChoose No to publish the sermon page without devotions or calendar entries.';
+    session.makeDevotions = GUI_MODE
+      ? zenityQuestion('Devotions', msg)
+      : (await ask(`\n  ${msg}\n  [Y/n]: `)).trim().toLowerCase() !== 'n';
+    saveSession(session);
+  }
+  const makeDevotions = session.makeDevotions;
+
   // 1b. Record the source image path — normalisation happens after the slug is
   //     generated in step 7 so the filename includes the full scripture reference.
   let imageData = null;
@@ -1375,7 +1386,12 @@ async function main() {
 
   // 8. Devotions
   let devotions;
-  if (canSkip('devotions') && session.devotions) {
+  if (!makeDevotions) {
+    devotions = [];
+    log('Skipping devotions for this sermon');
+    session = { ...session, step: 'devotions', devotions };
+    saveSession(session);
+  } else if (canSkip('devotions') && session.devotions) {
     log('[RESUME] Using saved devotions');
     devotions = session.devotions;
   } else if (DRY_RUN) {
@@ -1392,7 +1408,11 @@ async function main() {
 
   // 9. Reading plans
   let readingPlans;
-  if (canSkip('readingPlans') && 'readingPlans' in session) {
+  if (!makeDevotions) {
+    readingPlans = null;
+    session = { ...session, step: 'readingPlans', readingPlans };
+    saveSession(session);
+  } else if (canSkip('readingPlans') && 'readingPlans' in session) {
     log('[RESUME] Using saved reading plans');
     readingPlans = session.readingPlans;
   } else if (DRY_RUN) {
