@@ -1,6 +1,7 @@
 ---
 import { tinaField } from '@tinacms/astro/tina-field';
 import Icon from '../Icon.astro';
+import { isSermonNotesDay } from '../../lib/sermon-notes-days';
 
 interface SermonFrontmatter {
 	title?: string;
@@ -42,7 +43,7 @@ const notesFm = Object.values(notesMods)[0]?.frontmatter ?? {};
 
 // Compute today in SA time (UTC+2) at build time
 const nowSA = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Johannesburg' }));
-const isSunday = nowSA.getDay() === 0;
+const isNotesDay = isSermonNotesDay(nowSA);
 const todayStr = `${nowSA.getFullYear()}-${String(nowSA.getMonth() + 1).padStart(2, '0')}-${String(nowSA.getDate()).padStart(2, '0')}`;
 
 const hasNotes         = !!Object.values(notesMods)[0];
@@ -59,7 +60,7 @@ const hasTodaySermon   = Object.values(sermonModules).some(m => {
 	const ymd = d instanceof Date ? d.toISOString().slice(0, 10) : String(d);
 	return ymd === todayStr;
 });
-const showPlaceholder  = hasNotes && !hasTodaySermon && (import.meta.env.DEV || (isSunday && notesAreForToday));
+const showPlaceholder  = hasNotes && !hasTodaySermon && (import.meta.env.DEV || (isNotesDay && notesAreForToday));
 
 const recentSermons = Object.entries(sermonModules)
 	.map(([path, mod]) => ({

@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro';
+import { isSermonNotesDay } from '../../lib/sermon-notes-days';
 
 interface Props { revealDelay?: string }
 const { revealDelay = '0.1' } = Astro.props;
@@ -12,7 +13,7 @@ const sermonMods = import.meta.glob<SermonFrontmatter>('../../content/sermons/*.
 const notesFm = Object.values(notesMods)[0] ?? {};
 
 const nowSA    = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Johannesburg' }));
-const isSunday = nowSA.getDay() === 0;
+const isNotesDay = isSermonNotesDay(nowSA);
 const todayStr = nowSA.toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' });
 
 // TinaCMS datetime fields are auto-parsed to Date objects by Astro's YAML parser.
@@ -28,7 +29,7 @@ const hasTodaySermon   = Object.values(sermonMods).some(m => {
 	const ymd = d instanceof Date ? d.toISOString().slice(0, 10) : String(d);
 	return ymd === todayStr;
 });
-const showNotesCard = !!notesFm.title && !hasTodaySermon && (import.meta.env.DEV || (isSunday && notesAreForToday));
+const showNotesCard = !!notesFm.title && !hasTodaySermon && (import.meta.env.DEV || (isNotesDay && notesAreForToday));
 ---
 
 {showNotesCard && (
