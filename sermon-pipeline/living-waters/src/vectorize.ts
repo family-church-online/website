@@ -142,23 +142,26 @@ export async function getByIdsBatched(
 
 // ── Vectorize writes ──────────────────────────────────────────────────────────
 
-// Delete all vectors for a sermon using the deterministic ID scheme.
+// Delete a sermon's vectors using the deterministic ID scheme.
 // The stored chunk_counts lets us reconstruct every ID without scanning.
+// IDs below `keep` are left alone: the caller has just overwritten them.
 export async function deleteSermonVectors(
   vectorize: VectorizeIndex,
   sermon_id: string,
   counts: ChunkCounts,
+  keep: Partial<ChunkCounts> = {},
 ): Promise<void> {
   const ids: string[] = [];
   for (const [type, count] of Object.entries(counts) as [keyof ChunkCounts, number][]) {
-    for (let i = 0; i < count; i++) {
+    for (let i = keep[type] ?? 0; i < count; i++) {
       ids.push(makeChunkId(sermon_id, type, i));
     }
   }
   if (ids.length > 0) await vectorize.deleteByIds(ids);
 }
 
-export async function insertVectors(
+// Uses upsert, not insert: insert silently keeps the old vector if the ID exists.
+export async function storeVectors(
   vectorize: VectorizeIndex,
   chunks: ChunkToEmbed[],
   embeddings: number[][],
@@ -170,7 +173,7 @@ export async function insertVectors(
   }));
 
   for (let i = 0; i < vectors.length; i += INSERT_BATCH_SIZE) {
-    await vectorize.insert(vectors.slice(i, i + INSERT_BATCH_SIZE));
+    await vectorize.upsert(vectors.slice(i, i + INSERT_BATCH_SIZE));
   }
 }
 

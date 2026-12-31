@@ -1,7 +1,7 @@
 import yaml from 'js-yaml';
 import type { Env, SermonFrontmatter, TranscriptSection, ChunkToEmbed, ChunkCounts, VectorMetadata } from './types';
 import { getChunkCounts, upsertSermon, upsertTags, upsertAdditionalScriptures } from './db';
-import { embedChunks, deleteSermonVectors, insertVectors, getByIdsBatched, upsertVectors } from './vectorize';
+import { embedChunks, deleteSermonVectors, storeVectors, getByIdsBatched, upsertVectors } from './vectorize';
 import { makeChunkId } from './utils';
 
 // ── Frontmatter parsing ───────────────────────────────────────────────────────
@@ -245,7 +245,7 @@ export function buildChunks(
 // ── Full ingest pipeline ──────────────────────────────────────────────────────
 
 // Called by both the /ingest Worker endpoint and (with a local env adapter)
-// the backfill script. Handles delete-before-reindex on re-ingestion.
+// the backfill script. Safe to re-run on an existing sermon.
 export async function ingestSermon(
   env: { DB: D1Database; VECTORIZE: VectorizeIndex; VOYAGE_API_KEY: string },
   mdxContent: string,
@@ -264,16 +264,13 @@ export async function ingestSermon(
   // are still in the index.
   const embeddings = await embedChunks(chunks, env.VOYAGE_API_KEY);
 
-  // Delete existing vectors before writing new ones. The deterministic ID
-  // scheme means shrinking arrays (e.g. mainPoints going 4→3) would leave a
-  // stale vector behind without this explicit delete step.
+  // Overwrite in place, then remove only the IDs the new version no longer uses
+  // (e.g. mainPoints going 4→3). Never delete and re-write the same ID:
+  // Vectorize applies changes later, so the sermon can end up with no vectors.
   const existingCounts = await getChunkCounts(env.DB, sermon_id);
-  if (existingCounts) {
-    const total = Object.values(existingCounts).reduce((s, n) => s + n, 0);
-    if (total > 0) await deleteSermonVectors(env.VECTORIZE, sermon_id, existingCounts);
-  }
+  await storeVectors(env.VECTORIZE, chunks, embeddings);
+  if (existingCounts) await deleteSermonVectors(env.VECTORIZE, sermon_id, existingCounts, counts);
 
-  await insertVectors(env.VECTORIZE, chunks, embeddings);
   await upsertSermon(env.DB, sermon_id, fm, counts);
   await upsertTags(env.DB, sermon_id, fm.tags ?? []);
   await upsertAdditionalScriptures(env.DB, sermon_id, fm.additionalScriptures ?? []);
