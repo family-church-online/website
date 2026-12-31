@@ -543,18 +543,19 @@ export class SermonPublishWorkflow extends WorkflowEntrypoint<CloudflareEnv, Ser
 		// ── Step 3: ingest-search ─────────────────────────────────────────────────
 		// Index the published sermon in Living Waters (D1 + Vectorize) so it's
 		// immediately searchable. Uses a Service Binding — no external HTTP call.
-		// Soft-fail: errors are caught inside the step so the Workflow continues
-		// and the sermon goes live regardless of search-index status.
-		await step.do('ingest-search', async () => {
-			if (!this.env.LIVING_WATERS) return; // binding not configured — skip silently
+		// A failure is retried, then reported in the notify email. It never stops
+		// the sermon from going live. Retrying is safe: ingest overwrites.
+		let searchError = '';
+		try {
+			searchError = await step.do('ingest-search', { retries: { limit: 3, delay: '30 seconds', backoff: 'exponential' } }, async () => {
+				if (!this.env.LIVING_WATERS) return 'The LIVING_WATERS binding is not configured.';
 
-			const secret = process.env.LIVING_WATERS_INGEST_SECRET;
-			if (!secret) return; // secret not configured — skip silently
+				const secret = process.env.LIVING_WATERS_INGEST_SECRET;
+				if (!secret) return 'LIVING_WATERS_INGEST_SECRET is not set.';
 
-			const job = await getJob(jobId);
-			if (!job?.slug) return;
+				const job = await getJob(jobId);
+				if (!job?.slug) return 'The publishing job has no sermon name (slug).';
 
-			try {
 				const res = await this.env.LIVING_WATERS.fetch(
 					new Request('https://living-waters/ingest', {
 						method: 'POST',
@@ -565,13 +566,13 @@ export class SermonPublishWorkflow extends WorkflowEntrypoint<CloudflareEnv, Ser
 						body: JSON.stringify({ mdx: sermonMdx, filename: `${job.slug}.mdx` }),
 					}),
 				);
-				if (!res.ok) {
-					console.error(`[ingest-search] failed: ${res.status} — ${await res.text()}`);
-				}
-			} catch (err) {
-				console.error('[ingest-search] error (non-fatal):', err);
-			}
-		});
+				if (!res.ok) throw new Error(`${res.status} — ${(await res.text()).slice(0, 500)}`);
+				return '';
+			});
+		} catch (err) {
+			searchError = String(err) || 'Unknown error';
+			console.error('[ingest-search] failed (non-fatal):', searchError);
+		}
 
 		// ── Step 4: calendar ──────────────────────────────────────────────────────
 		await step.do('calendar', { retries: { limit: 2, delay: '15 seconds', backoff: 'exponential' } }, async () => {
@@ -599,15 +600,22 @@ export class SermonPublishWorkflow extends WorkflowEntrypoint<CloudflareEnv, Ser
 
 			const notifyEmail = process.env.SERMON_NOTIFY_EMAIL;
 			if (notifyEmail && this.env.EMAIL) {
+				const searchText = searchError
+					? `WARNING: this sermon is NOT in search.\nError: ${searchError}\nTo fix it, open the Living Waters menu and choose "Load one sermon".`
+					: 'It has been added to search.';
+				const searchHtml = searchText
+					.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
 				await sendNotificationEmail(
 					this.env.EMAIL,
 					notifyEmail,
-					`Sermon published: ${job.optimisedTitle}`,
+					`Sermon published${searchError ? ', NOT in search' : ''}: ${job.optimisedTitle}`,
 					`<p>The sermon "<strong>${job.optimisedTitle}</strong>" has been committed to GitHub.</p>
 					<p>Commit: ${commitSha}</p>
 					<p>Once the Cloudflare build completes, it will be live at:<br>
-					<a href="${sermonUrl}">${sermonUrl}</a></p>`,
-					`The sermon "${job.optimisedTitle}" has been committed to GitHub.\n\nCommit: ${commitSha}\n\nOnce the Cloudflare build completes, it will be live at: ${sermonUrl}`,
+					<a href="${sermonUrl}">${sermonUrl}</a></p>
+					<p>${searchHtml}</p>`,
+					`The sermon "${job.optimisedTitle}" has been committed to GitHub.\n\nCommit: ${commitSha}\n\nOnce the Cloudflare build completes, it will be live at: ${sermonUrl}\n\n${searchText}`,
 				);
 			}
 		});

@@ -1,4 +1,4 @@
-// Menu to reload the sermons that lost words. Skips sermons already done.
+// Menu to load sermons into search: any one sermon, or the list that lost words.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const sermons = path.resolve(here, '../../../src/content/sermons');
 const listFile = path.join(here, 'affected-sermons.txt');
 const doneFile = path.join(os.homedir(), '.lw-reload-done.txt');
-const deployedFile = path.join(os.homedir(), '.lw-safe-deployed');
 
 function zenity(args: string[]) {
   const r = spawnSync('zenity', [`--title=${TITLE}`, ...args], { encoding: 'utf8' });
@@ -71,20 +70,40 @@ async function reload(file: string) {
   return got;
 }
 
+// Pick any sermon from a list (newest first) and load it.
+async function loadOne() {
+  const pull = spawnSync('git', ['-C', here, 'pull', '--ff-only'], { encoding: 'utf8' });
+  if (pull.status !== 0 && !ask('Could not fetch the newest sermons from GitHub.\n\nCarry on with the ones on this computer?')) return;
+
+  const rows = fs.readdirSync(sermons).filter(f => f.endsWith('.mdx')).map(file => {
+    const head = fs.readFileSync(path.join(sermons, file), 'utf8').split('\n---\n')[0].slice(4);
+    const fm = (yaml.load(head) ?? {}) as any;
+    const date = fm.date instanceof Date ? fm.date.toISOString().slice(0, 10) : String(fm.date ?? '');
+    return { file, date, title: String(fm.title ?? file) };
+  }).sort((a, b) => b.date.localeCompare(a.date));
+
+  const pick = zenity(['--list', '--width=760', '--height=520', '--text=Which sermon?',
+    '--column=File', '--column=Date', '--column=Title', '--hide-column=1', '--print-column=1',
+    ...rows.flatMap(r => [r.file, r.date, r.title.replace(/&/g, 'and').replace(/[<>]/g, '')])]);
+  if (!pick.ok || !pick.out) return;
+  if (!ask('Load this sermon into search? This uses a little Voyage credit.')) return;
+  try { info(`Done: ${await reload(pick.out)} pieces stored.`); }
+  catch (e) { info(`That did not work.\n\n${(e as Error).message.replace(/[<>&]/g, ' ')}`); }
+}
+
 async function main() {
-  if (!fs.existsSync(deployedFile)) stop('The repaired code is not recorded as deployed. Run lw-apply-reload.sh first.');
   const all = lines(listFile);
-  if (!all.length) stop('No list of affected sermons found. Run lw-apply-reload.sh first.');
   console.warn = () => {};
 
   for (;;) {
     const done = new Set(lines(doneFile));
     const left = all.filter(f => !done.has(f));
+    const repair = left.length ? ['Trial: reload the Acts 13 sermon', 'Reload all the rest'] : [];
     const pick = zenity(['--list', '--width=460', '--height=280', '--column=Action',
-      `--text=${all.length - left.length} of ${all.length} reloaded. ${left.length} to go.`,
-      'Trial: reload the Acts 13 sermon', 'Reload all the rest', 'Quit']);
+      '--text=What would you like to do?', 'Load one sermon', ...repair, 'Quit']);
     if (!pick.ok || pick.out.startsWith('Quit') || !pick.out) return;
 
+    if (pick.out.startsWith('Load one')) { await loadOne(); continue; }
     if (pick.out.startsWith('Trial')) {
       if (done.has(TRIAL)) { info('The trial sermon is already reloaded.'); continue; }
       if (!ask('Reload "Where Justice and Mercy Meet" now? This uses a little Voyage credit.')) continue;
