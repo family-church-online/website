@@ -5,6 +5,7 @@ import * as db from './db';
 import type { AudienceSituationRow } from './db';
 import { embedQuery, rerank, getByIdsBatched } from './vectorize';
 import { makeChunkId } from './utils';
+import { getTranscript } from './transcript';
 
 const RETRIEVE_POOL = 100;     // wide Vectorize retrieval (requires returnMetadata:'indexed')
 const PER_SERMON_CAP = 3;      // max chunks from one sermon before reranking
@@ -240,6 +241,26 @@ export function createServer(env: Env): () => McpServer {
             text: JSON.stringify({ ...sermon, web_url: `${SITE_URL}/${sermon.id}` }),
           }],
         };
+      },
+    );
+
+    // ─── get_transcript ────────────────────────────────────────────────────
+    server.registerTool(
+      'get_transcript',
+      {
+        description:
+          'The complete transcript of one sermon, in order, with [MM:SS] time markers. ' +
+          'Use when you need the whole message (study material, devotions, checking quotes) ' +
+          'instead of calling search() many times.',
+        inputSchema: {
+          sermon_id: z.string().describe('Sermon ID'),
+        },
+      },
+      async ({ sermon_id }) => {
+        const result = await getTranscript(env, sermon_id);
+        if ('error' in result)
+          return { content: [{ type: 'text', text: result.error }], isError: true };
+        return { content: [{ type: 'text', text: result.text }] };
       },
     );
 
