@@ -43,26 +43,32 @@ function extractMarkers(text: string): { time: number; charOffset: number }[] {
 const MAX_CHUNK_WORDS = 600;
 
 // Split a section that exceeds MAX_CHUNK_WORDS on sentence boundaries.
+// The sentence pattern does not match everything: in "will.' Of" or "John 3.16"
+// the text before the punctuation is skipped. So parts are cut as slices of the
+// original text, and skipped text stays with the sentence that follows it.
+// Words are counted on the matched sentences only, which keeps the cut points
+// (and so the chunk IDs) the same as for sermons already in the index.
 function splitOversizedSection(text: string): string[] {
   const words = text.split(/\s+/);
   if (words.length <= MAX_CHUNK_WORDS) return [text];
 
-  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [text];
   const parts: string[] = [];
-  let current: string[] = [];
+  let partStart = 0;   // where the current part begins in the original text
+  let sentenceEnd = 0; // where the last sentence added to it ends
   let currentWords = 0;
 
-  for (const sentence of sentences) {
-    const sentenceWords = sentence.split(/\s+/).length;
-    if (currentWords + sentenceWords > MAX_CHUNK_WORDS && current.length > 0) {
-      parts.push(current.join('').trim());
-      current = [];
+  for (const match of text.matchAll(/[^.!?]+[.!?]+(\s|$)/g)) {
+    const sentenceWords = match[0].split(/\s+/).length;
+    if (currentWords + sentenceWords > MAX_CHUNK_WORDS && currentWords > 0) {
+      parts.push(text.slice(partStart, sentenceEnd).trim());
+      partStart = sentenceEnd;
       currentWords = 0;
     }
-    current.push(sentence);
+    sentenceEnd = match.index + match[0].length;
     currentWords += sentenceWords;
   }
-  if (current.length > 0) parts.push(current.join('').trim());
+  // The last part runs to the end of the text, including any unpunctuated tail.
+  parts.push(text.slice(partStart).trim());
   return parts;
 }
 
