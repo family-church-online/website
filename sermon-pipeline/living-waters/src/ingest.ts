@@ -260,6 +260,10 @@ export async function ingestSermon(
 
   const { chunks, counts } = buildChunks(sermon_id, fm, body);
 
+  // Get the embeddings first. If Voyage fails, the sermon's existing vectors
+  // are still in the index.
+  const embeddings = await embedChunks(chunks, env.VOYAGE_API_KEY);
+
   // Delete existing vectors before writing new ones. The deterministic ID
   // scheme means shrinking arrays (e.g. mainPoints going 4→3) would leave a
   // stale vector behind without this explicit delete step.
@@ -269,7 +273,6 @@ export async function ingestSermon(
     if (total > 0) await deleteSermonVectors(env.VECTORIZE, sermon_id, existingCounts);
   }
 
-  const embeddings = await embedChunks(chunks, env.VOYAGE_API_KEY);
   await insertVectors(env.VECTORIZE, chunks, embeddings);
   await upsertSermon(env.DB, sermon_id, fm, counts);
   await upsertTags(env.DB, sermon_id, fm.tags ?? []);
