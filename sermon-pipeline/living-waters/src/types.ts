@@ -10,6 +10,10 @@ export interface Env {
   RERANK_CONTEXT?: string;
 }
 
+// What a token may do. 'read': search and read sermons. 'draft': also make 489
+// drafts. 'publish': also put drafts on the 489 site.
+export type Access = 'read' | 'draft' | 'publish';
+
 // Frontmatter shape from sermon MDX files
 export interface SermonFrontmatter {
   title: string;

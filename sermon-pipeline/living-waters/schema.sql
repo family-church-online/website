@@ -79,5 +79,6 @@ CREATE TABLE IF NOT EXISTS leader_tokens (
   token       TEXT PRIMARY KEY,
   leader_name TEXT NOT NULL,
   created_at  TEXT DEFAULT (datetime('now')),
-  revoked     INTEGER DEFAULT 0  -- 0 = active, 1 = revoked
+  revoked     INTEGER DEFAULT 0, -- 0 = active, 1 = revoked
+  access      TEXT NOT NULL DEFAULT 'read' CHECK (access IN ('read', 'draft', 'publish'))
 );

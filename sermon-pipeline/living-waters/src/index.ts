@@ -1,5 +1,5 @@
 import { createMcpHandler } from 'agents/mcp/server';
-import type { Env } from './types';
+import type { Access, Env } from './types';
 import { createServer } from './server';
 import { ingestSermon, ingestSermonMetadata } from './ingest';
 
@@ -49,14 +49,17 @@ export default {
     if (!token) return new Response('Unauthorized', { status: 401, headers: corsHeaders });
 
     const leader = await env.DB.prepare(
-      'SELECT leader_name FROM leader_tokens WHERE token = ? AND revoked = 0',
+      'SELECT leader_name, access FROM leader_tokens WHERE token = ? AND revoked = 0',
     )
       .bind(token)
-      .first<{ leader_name: string }>();
+      .first<{ leader_name: string; access: string | null }>();
 
     if (!leader) return new Response('Unauthorized', { status: 401, headers: corsHeaders });
 
-    const mcpResponse = await createMcpHandler(createServer(env))(request, env, ctx);
+    // Anything unexpected in the column gets the lowest level.
+    const access: Access = leader.access === 'publish' || leader.access === 'draft' ? leader.access : 'read';
+
+    const mcpResponse = await createMcpHandler(createServer(env, access))(request, env, ctx);
     const response = new Response(mcpResponse.body, mcpResponse);
     Object.entries(corsHeaders).forEach(([k, v]) => response.headers.set(k, v));
     return response;

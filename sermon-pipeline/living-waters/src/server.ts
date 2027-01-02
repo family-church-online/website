@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { Env } from './types';
+import type { Access, Env } from './types';
 import * as db from './db';
 import type { AudienceSituationRow } from './db';
 import { embedQuery, rerank, getByIdsBatched } from './vectorize';
@@ -93,7 +93,8 @@ async function rerankBatched(
 }
 
 // createServer returns a factory (() => McpServer) for createMcpHandler.
-export function createServer(env: Env): () => McpServer {
+// access is not used yet: the 489 tools will check it.
+export function createServer(env: Env, access: Access = 'read'): () => McpServer {
   return () => {
     const server = new McpServer({ name: 'Living Waters', version: '1.0.0' });
 
