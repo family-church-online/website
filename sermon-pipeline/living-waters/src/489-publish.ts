@@ -32,7 +32,7 @@ export const thoughtMdx = (job: any, t: any) => [
   `sermonId: ${q(job.sermon.id)}`, `sermonTimes: ${times(t)}`, '---', '',
 ].join('\n');
 
-async function gitlab(env: Env, path: string, init: RequestInit = {}) {
+export async function gitlab(env: Env, path: string, init: RequestInit = {}) {
   const res = await fetch(API + path, {
     ...init,
     headers: { 'PRIVATE-TOKEN': env.GITLAB_TOKEN!, 'Content-Type': 'application/json' },

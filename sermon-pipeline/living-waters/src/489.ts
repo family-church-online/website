@@ -8,6 +8,7 @@ import { makeChunkId } from './utils';
 import { checkWeek, type Section } from './489-check';
 import { fetchEsvText, fetchReadings } from './489-sources';
 import { registerPublish } from './489-publish';
+import { registerGuide } from './489-guide';
 
 const DRAFT_BASE_URL = 'https://cflw.familychurch.online/489/draft';
 
@@ -38,9 +39,9 @@ RULES
 THEN
 Call save_489_week_draft. If it lists problems, fix only those items and send all seven devotions and thoughts again. When it saves, give the preview link and say it is a draft that has NOT been published.`;
 
-const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError && { isError: true }) });
+export const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError && { isError: true }) });
 
-const addDays = (ymd: string, n: number) => {
+export const addDays = (ymd: string, n: number) => {
   const d = new Date(ymd + 'T12:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -52,7 +53,7 @@ export function nextMonday(now = new Date()) {
   return { today, monday: addDays(today, dow === 0 ? 1 : 8 - dow) };
 }
 
-const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z')) && addDays(s, 0) === s;
+export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z')) && addDays(s, 0) === s;
 
 // Full drafts are temporary: gone 60 days after the week ends (and never sooner than
 // 60 days after saving). draft_history keeps which sermon was used when, for good.
@@ -77,7 +78,7 @@ async function repeatOf(env: Env, sermonId: string, startDate: string) {
   return weeks.includes(startDate) ? [] : weeks;
 }
 
-async function loadSermon(env: Env, id: string) {
+export async function loadSermon(env: Env, id: string) {
   const row = await env.DB.prepare('SELECT title, speaker, date, chunk_counts FROM sermons WHERE id = ? AND review = 0')
     .bind(id)
     .first<{ title: string; speaker: string | null; date: string; chunk_counts: string | null }>();
@@ -96,6 +97,7 @@ async function loadSermon(env: Env, id: string) {
 export function register489(server: McpServer, env: Env, access: Access, leaderName: string) {
   if (access === 'read') return;
   if (access === 'publish') registerPublish(server, env);
+  registerGuide(server, env, access, leaderName);
 
   server.registerTool(
     'get_489_instructions',

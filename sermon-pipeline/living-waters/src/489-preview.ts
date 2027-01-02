@@ -1,6 +1,7 @@
 // The preview page for a saved draft. Anyone with the link can read it.
 import type { Env } from './types';
 import { EXPIRED } from './489';
+import { guideHtml } from './489-guide';
 
 const h = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const dayName = (ymd: string) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-ZA', { weekday: 'long', timeZone: 'UTC' });
@@ -25,11 +26,12 @@ ${days}</body></html>`;
 }
 
 export async function handleDraft(id: string, env: Env): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT job, created_by FROM drafts_489 WHERE id = ? AND NOT (${EXPIRED})`)
+  const row = await env.DB.prepare(`SELECT kind, job, created_by FROM drafts_489 WHERE id = ? AND NOT (${EXPIRED})`)
     .bind(id)
-    .first<{ job: string; created_by: string }>();
+    .first<{ kind: string; job: string; created_by: string }>();
   if (!row) return new Response('Draft not found', { status: 404 });
-  return new Response(draftHtml(JSON.parse(row.job), row.created_by), {
+  const page = row.kind === 'guide' ? guideHtml : draftHtml;
+  return new Response(page(JSON.parse(row.job), row.created_by), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
