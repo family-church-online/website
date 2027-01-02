@@ -6,6 +6,8 @@ export interface Env {
   INGEST_SECRET: string;
   // For 489 content (exact verse text)
   ESV_AUTH_TOKEN?: string;
+  // For publishing to the 489 site (fine-grained GitLab token, 489-astro only)
+  GITLAB_TOKEN?: string;
   // Controls what the reranker reads for each chunk in search():
   //   'none' (default): bare chunk content only — no framing context D1 lookup.
   //   'big_idea': prepends "Big idea: {big_idea}\n" to the chunk content.

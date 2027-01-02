@@ -1,5 +1,5 @@
-// 489 tools: the writing rules, and "check and save a draft". Nothing here
-// changes the 489 website.
+// 489 tools: the writing rules, and "check and save a draft". Saving never changes
+// the 489 website; only 489-publish.ts does.
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Access, Env } from './types';
@@ -7,6 +7,7 @@ import { getByIdsBatched } from './vectorize';
 import { makeChunkId } from './utils';
 import { checkWeek, type Section } from './489-check';
 import { fetchEsvText, fetchReadings } from './489-sources';
+import { registerPublish } from './489-publish';
 
 const DRAFT_BASE_URL = 'https://cflw.familychurch.online/489/draft';
 
@@ -94,6 +95,7 @@ async function loadSermon(env: Env, id: string) {
 
 export function register489(server: McpServer, env: Env, access: Access, leaderName: string) {
   if (access === 'read') return;
+  if (access === 'publish') registerPublish(server, env);
 
   server.registerTool(
     'get_489_instructions',
