@@ -31,14 +31,17 @@ if (!import.meta.env.DEV && !isOpenDay && !isPreview) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Sermon Notes · Family Church</title>
 <meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #14202f; display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: #fff; color: #14202f; display: flex; min-height: 100dvh; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
 .dark body { background: #111827; color: #d1d9e0; }
 .wrap { max-width: 420px; text-align: center; }
 .label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #8f926b; margin: 0 0 1.5rem; }
 .dark .label { color: #b4b87e; }
-h1 { font-size: 1.5rem; font-weight: 700; color: #273f61; margin: 0 0 0.75rem; line-height: 1.2; }
+h1 { font-family: 'Fraunces', Georgia, serif; font-size: 1.5rem; font-weight: 600; color: #273f61; margin: 0 0 0.75rem; line-height: 1.2; }
 .dark h1 { color: #93b4d8; }
 p { font-size: 0.95rem; color: #14202f99; margin: 0 0 1.75rem; line-height: 1.6; }
 .dark p { color: #8a9db5; }
@@ -99,6 +102,9 @@ const dateStr = fm.date
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>{fm.title ?? 'Sermon Notes'} · Family Church</title>
 	<meta name="robots" content="noindex, nofollow" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 	<script is:inline>
 		(function(){var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');})();
 	</script>
@@ -107,7 +113,7 @@ const dateStr = fm.date
 
 		body {
 			margin: 0;
-			font-family: Georgia, 'Times New Roman', serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			background: #fff;
 			color: #14202f;
 			font-size: 18px;
@@ -122,7 +128,7 @@ const dateStr = fm.date
 
 		/* ── Header ── */
 		.church-name {
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.8rem;
 			font-weight: 700;
 			letter-spacing: 0.12em;
@@ -147,7 +153,7 @@ const dateStr = fm.date
 		}
 
 		.series-label {
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.8rem;
 			font-weight: 700;
 			letter-spacing: 0.12em;
@@ -157,16 +163,16 @@ const dateStr = fm.date
 		}
 
 		h1 {
-			font-family: system-ui, sans-serif;
+			font-family: 'Fraunces', Georgia, serif;
 			font-size: 2rem;
-			font-weight: 700;
+			font-weight: 600;
 			line-height: 1.2;
 			margin: 0 0 0.75rem;
 			color: #273f61;
 		}
 
 		.meta {
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.95rem;
 			color: #14202f99;
 			margin-bottom: 2rem;
@@ -181,22 +187,22 @@ const dateStr = fm.date
 
 		/* ── Notes prose ── */
 		.notes h1 { font-size: 1.5rem; margin: 1.5rem 0 0.5rem; color: #273f61; }
-		.notes h2 { font-family: system-ui, sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8f926b; margin: 2rem 0 0.75rem; }
-		.notes h3 { font-family: system-ui, sans-serif; font-size: 1.1rem; font-weight: 700; margin: 1.25rem 0 0.4rem; color: #273f61; }
+		.notes h2 { font-family: 'Inter', system-ui, sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8f926b; margin: 2rem 0 0.75rem; }
+		.notes h3 { font-family: 'Inter', system-ui, sans-serif; font-size: 1.1rem; font-weight: 700; margin: 1.25rem 0 0.4rem; color: #273f61; }
 		.notes p  { margin: 0 0 1rem; }
 		.notes ul { margin: 0 0 1rem; padding-left: 1.5rem; }
 		.notes li { margin-bottom: 0.3rem; }
 		.notes strong { font-weight: 700; color: #273f61; }
 		.notes em { font-style: italic; }
 		.notes code { font-family: monospace; font-size: 0.95em; background: #f3f4f6; padding: 0.1em 0.3em; border-radius: 3px; }
-		.notes-empty { color: #14202f60; font-style: italic; font-family: system-ui, sans-serif; font-size: 1rem; }
+		.notes-empty { color: #14202f60; font-style: italic; font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; }
 
 		/* ── Print button ── */
 		.print-btn {
 			display: inline-flex;
 			align-items: center;
 			gap: 0.5rem;
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.9rem;
 			font-weight: 600;
 			background: #273f61;
@@ -220,7 +226,7 @@ const dateStr = fm.date
 			display: inline-flex;
 			align-items: center;
 			gap: 0.5rem;
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.9rem;
 			font-weight: 600;
 			background: #92c423;
@@ -240,7 +246,7 @@ const dateStr = fm.date
 			transform: translateX(-50%) translateY(4rem);
 			background: #273f61;
 			color: #fff;
-			font-family: system-ui, sans-serif;
+			font-family: 'Inter', system-ui, sans-serif;
 			font-size: 0.95rem;
 			font-weight: 600;
 			padding: 0.6rem 1.25rem;
