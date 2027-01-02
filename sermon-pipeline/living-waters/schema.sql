@@ -93,3 +93,13 @@ CREATE TABLE IF NOT EXISTS drafts_489 (
   created_at  TEXT DEFAULT (datetime('now')),
   job         TEXT NOT NULL
 );
+
+-- 489: which sermon was used for which week (kept for good)
+CREATE TABLE IF NOT EXISTS draft_history (
+  sermon_id    TEXT NOT NULL,
+  start_date   TEXT NOT NULL,     -- first day of the week it was used for
+  sermon_title TEXT NOT NULL,
+  created_by   TEXT NOT NULL,
+  created_at   TEXT DEFAULT (datetime('now')),  -- when last saved
+  PRIMARY KEY (sermon_id, start_date)
+);
