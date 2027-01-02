@@ -15,7 +15,7 @@ const AUDIENCE = 'teenage field hockey players (13–18) in South Africa who att
 const WEEK_RULES = `You are preparing one week of content for ${AUDIENCE}, taken as closely as possible from ONE sermon.
 
 BEFORE WRITING
-- Ask which sermon (list_sermons, search or find_for_situation), what the week should help with, and any angle wanted. The week runs Monday to Sunday; unless told otherwise it starts next Monday.
+- Ask which sermon (list_sermons, search or find_for_situation), what the week should help with, and any angle wanted. The start date is given above.
 - Call get_transcript once and get_sermon once. Work only from this sermon.
 
 PLAN
@@ -43,6 +43,13 @@ const addDays = (ymd: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+// The Monday after today in South Africa (run on a Sunday, that is tomorrow)
+export function nextMonday(now = new Date()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay(); // 0 = Sunday
+  return { today, monday: addDays(today, dow === 0 ? 1 : 8 - dow) };
+}
+
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z')) && addDays(s, 0) === s;
 
 async function loadSermon(env: Env, id: string) {
@@ -70,7 +77,13 @@ export function register489(server: McpServer, env: Env, access: Access, leaderN
       description: 'How to write a week of 489 devotions and thoughts. Call this FIRST whenever someone asks for 489 content.',
       inputSchema: {},
     },
-    async () => text(WEEK_RULES),
+    async () => {
+      const { today, monday } = nextMonday();
+      return text(`Today in South Africa is ${today}.
+START DATE: Monday ${monday}, and the week ends the following Sunday. If the person asks for a different start date, use theirs: any date is allowed, and the seven days run from it.
+
+${WEEK_RULES}`);
+    },
   );
 
   const evidence = z.array(z.string()).describe('Word-for-word quotes from the transcript');
@@ -84,13 +97,14 @@ export function register489(server: McpServer, env: Env, access: Access, leaderN
         'Adds the ESV text and daily readings. Does not publish. Call get_489_instructions first.',
       inputSchema: {
         sermon_id: z.string(),
-        start_date: z.string().describe('First day of the week, YYYY-MM-DD'),
+        start_date: z.string().optional().describe('First day, YYYY-MM-DD. Leave out for next Monday; give it if the person asked for another date.'),
         devotions: z.array(z.object({ day, title: z.string(), body: z.string(), scriptureRef: z.string(), evidence })),
         thoughts: z.array(z.object({ day, problem: z.string(), answer: z.string(), scriptureRef: z.string(), link: z.string(), evidence })),
       },
     },
-    async ({ sermon_id, start_date, devotions, thoughts }) => {
+    async ({ sermon_id, start_date: asked, devotions, thoughts }) => {
       try {
+        const start_date = asked ?? nextMonday().monday;
         if (!isDate(start_date)) return text(`"${start_date}" is not a date like 2027-01-25.`, true);
         if (!env.ESV_AUTH_TOKEN) return text('The ESV_AUTH_TOKEN secret is not set on the server.', true);
 
@@ -123,7 +137,7 @@ export function register489(server: McpServer, env: Env, access: Access, leaderN
           .bind(id, 'week', start_date, sermon_id, leaderName, JSON.stringify(job))
           .run();
 
-        return text(`Draft saved, not published. Preview: ${DRAFT_BASE_URL}/${id}`);
+        return text(`Draft saved, not published. Days: ${dates[0]} to ${dates[6]}. Preview: ${DRAFT_BASE_URL}/${id}`);
       } catch (err) {
         return text(`Not saved. ${(err as Error).message}`, true);
       }
