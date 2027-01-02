@@ -6,6 +6,7 @@ import type { AudienceSituationRow } from './db';
 import { embedQuery, rerank, getByIdsBatched } from './vectorize';
 import { makeChunkId } from './utils';
 import { getTranscript } from './transcript';
+import { register489 } from './489';
 
 const RETRIEVE_POOL = 100;     // wide Vectorize retrieval (requires returnMetadata:'indexed')
 const PER_SERMON_CAP = 3;      // max chunks from one sermon before reranking
@@ -93,8 +94,7 @@ async function rerankBatched(
 }
 
 // createServer returns a factory (() => McpServer) for createMcpHandler.
-// access is not used yet: the 489 tools will check it.
-export function createServer(env: Env, access: Access = 'read'): () => McpServer {
+export function createServer(env: Env, access: Access = 'read', leaderName = ''): () => McpServer {
   return () => {
     const server = new McpServer({ name: 'Living Waters', version: '1.0.0' });
 
@@ -465,6 +465,9 @@ export function createServer(env: Env, access: Access = 'read'): () => McpServer
         };
       },
     );
+
+    // ─── 489 content (draft and publish levels only) ───────────────────────
+    register489(server, env, access, leaderName);
 
     return server;
   };

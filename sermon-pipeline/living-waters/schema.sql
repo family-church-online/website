@@ -82,3 +82,14 @@ CREATE TABLE IF NOT EXISTS leader_tokens (
   revoked     INTEGER DEFAULT 0, -- 0 = active, 1 = revoked
   access      TEXT NOT NULL DEFAULT 'read' CHECK (access IN ('read', 'draft', 'publish'))
 );
+
+-- 489 content drafts, waiting to be published. job is the whole week as JSON.
+CREATE TABLE IF NOT EXISTS drafts_489 (
+  id          TEXT PRIMARY KEY,  -- random, also the preview link
+  kind        TEXT NOT NULL,     -- 'week' (later also 'guide')
+  start_date  TEXT NOT NULL,
+  sermon_id   TEXT NOT NULL,
+  created_by  TEXT NOT NULL,
+  created_at  TEXT DEFAULT (datetime('now')),
+  job         TEXT NOT NULL
+);

@@ -1,6 +1,7 @@
 import { createMcpHandler } from 'agents/mcp/server';
 import type { Access, Env } from './types';
 import { createServer } from './server';
+import { handleDraft } from './489-preview';
 import { ingestSermon, ingestSermonMetadata } from './ingest';
 
 // Sermon audio is 64kbps CBR mono MP3 — byte-range math is exact.
@@ -14,6 +15,12 @@ export default {
     // ── Public: audio clip byte-range serving ────────────────────────────
     if (url.pathname === '/clip') {
       return handleClip(request, env);
+    }
+
+    // ── 489 draft preview (unguessable link) ──────────────────────────────
+    const draft = url.pathname.match(/^\/489\/draft\/([0-9a-f-]{36})$/);
+    if (draft && request.method === 'GET') {
+      return handleDraft(draft[1], env);
     }
 
     // ── Internal: per-sermon ingestion (called by SermonPublishWorkflow) ─
@@ -59,7 +66,7 @@ export default {
     // Anything unexpected in the column gets the lowest level.
     const access: Access = leader.access === 'publish' || leader.access === 'draft' ? leader.access : 'read';
 
-    const mcpResponse = await createMcpHandler(createServer(env, access))(request, env, ctx);
+    const mcpResponse = await createMcpHandler(createServer(env, access, leader.leader_name))(request, env, ctx);
     const response = new Response(mcpResponse.body, mcpResponse);
     Object.entries(corsHeaders).forEach(([k, v]) => response.headers.set(k, v));
     return response;

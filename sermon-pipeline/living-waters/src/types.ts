@@ -4,6 +4,8 @@ export interface Env {
   AUDIO_BUCKET: R2Bucket;
   VOYAGE_API_KEY: string;
   INGEST_SECRET: string;
+  // For 489 content (exact verse text)
+  ESV_AUTH_TOKEN?: string;
   // Controls what the reranker reads for each chunk in search():
   //   'none' (default): bare chunk content only — no framing context D1 lookup.
   //   'big_idea': prepends "Big idea: {big_idea}\n" to the chunk content.
